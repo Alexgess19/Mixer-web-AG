@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio Cola - Transmisor</title>
+    <meta name="description" content="Sala de transmisión multi-locutor con grabación de capítulo unificada.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="./CSS/mainTransmisor.css">
+    <link rel="stylesheet" href="./CSS/legal.css">
+    <link rel="stylesheet" href="./CSS/chat-replies.css">
+    <link rel="stylesheet" href="./CSS/chat-unified.css">
+    <script>
+        (function () {
+            var w = window.innerWidth;
+            var d = w <= 767 ? 'mobile' : w <= 1023 ? 'tablet' : 'desktop';
+            document.documentElement.classList.add('device-' + d);
+            document.documentElement.dataset.device = d;
+        })();
+    </script>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+</head>
+
+<body>
+    <div id="network-status-banner" class="network-status-banner" style="display: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+            <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+            <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+            <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+            <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+        <span>Estás sin conexión a internet. Las funciones en vivo están pausadas.</span>
+    </div>
+    <div class="transmisor-app">
+        <div class="transmisor-main" id="transmisor-main">
+            <div class="container">
+
+        <!-- ============================================================ -->
+        <!-- HEADER                                                       -->
+        <!-- ============================================================ -->
+        <header>
+            <div>
+                <h1>Audio AG Suite</h1>
+                <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;" id="header-program-name">
+                    Sala de Transmisión Directa
+                </p>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <div id="rec-badge" class="onair-badge" style="display: none; border-color: var(--accent-secondary);">
+                    <span class="dot" style="background: var(--accent-secondary);"></span>
+                    <span id="rec-timer"
+                        style="color: var(--accent-secondary); font-family: 'JetBrains Mono', monospace;">REC
+                        00:00:00</span>
+                </div>
+                <div id="onair-badge" class="onair-badge">
+                    <span class="dot"></span>
+                    <span id="onair-text">Fuera de Aire</span>
+                </div>
+                <button type="button" id="btn-go-on-air" class="btn-go-on-air btn-go-on-air--off"
+                    style="display: none;"
+                    title="Activar la transmisión en vivo para los oyentes">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="2"/>
+                        <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+                    </svg>
+                    Ir al Aire
+                </button>
+                <a href="editor.html" class="admin-btn" title="Capítulos grabados, edición y publicación">Editor</a>
+                <a href="administrador.html" id="admin-panel-btn" class="admin-btn"
+                    style="display: none;">Administración</a>
+                <button id="logout-btn" class="logout-btn">Cerrar Sesión</button>
+            </div>
+        </header>
+
+        <!-- ============================================================ -->
+        <!-- CONFIGURACIÓN DEL CAPÍTULO (solo host)                       -->
+        <!-- ============================================================ -->
+        <div class="capitulo-panel" id="capitulo-section" style="display: none;">
+            <div class="capitulo-panel__chrome">
+                <div class="capitulo-panel__chrome-main">
+                    <span class="capitulo-panel__heading">Configuración del Capítulo</span>
+                    <p class="capitulo-panel__config-status" id="capitulo-config-status" aria-live="polite"></p>
+                    <div class="capitulo-schedule-output" id="capitulo-schedule-output" aria-live="polite">
+                        <div class="capitulo-schedule-output__row">
+                            <span class="capitulo-schedule-output__label">Al aire</span>
+                            <span class="capitulo-schedule-output__value" id="schedule-on-air-label">—</span>
+                        </div>
+                        <div class="capitulo-schedule-output__row capitulo-schedule-output__row--next" id="schedule-next-row" hidden>
+                            <span class="capitulo-schedule-output__label">A continuación</span>
+                            <span class="capitulo-schedule-output__value" id="schedule-next-label">—</span>
+                        </div>
+                    </div>
+                    <span class="capitulo-panel__cap-num" id="capitulo-label">CAP. #1</span>
+                    <input type="text" id="capitulo-nombre" class="capitulo-panel__name"
+                        placeholder="Nombre del capítulo" maxlength="80" autocomplete="off">
+                </div>
+                <button type="button" class="capitulo-panel__toggle" id="capitulo-toggle-btn"
+                    aria-label="Minimizar panel" aria-expanded="true" title="Minimizar">
+                    <svg class="capitulo-panel__toggle-icon capitulo-panel__toggle-icon--up" width="16" height="16"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="18 15 12 9 6 15" />
+                    </svg>
+                    <svg class="capitulo-panel__toggle-icon capitulo-panel__toggle-icon--down" width="16" height="16"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="capitulo-panel__body" id="capitulo-panel-body">
+                <div class="capitulo-panel__workspace">
+                    <div class="capitulo-panel__disc-col">
+                        <div class="image-upload-zone capitulo-disc" id="image-upload-zone">
+                            <input type="file" id="capitulo-portada-input" accept="image/*" style="display:none;">
+                            <div class="image-upload-placeholder" id="image-placeholder">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                    <circle cx="8.5" cy="8.5" r="1.5" />
+                                    <polyline points="21 15 16 10 5 21" />
+                                </svg>
+                                <span>Portada</span>
+                            </div>
+                            <div class="image-preview-wrap" id="portada-preview-wrap">
+                                <img id="portada-preview-img" src="" alt="Portada del capítulo">
+                                <button type="button" class="image-preview-clear" id="portada-remove-btn"
+                                    title="Quitar imagen">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5">
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="upload-progress-bar" id="upload-progress-bar"></div>
+                        </div>
+                    </div>
+                    <div class="capitulo-panel__desc-col">
+                        <label for="capitulo-desc-input">Descripción</label>
+                        <textarea id="capitulo-desc-input" class="capitulo-panel__desc textarea-field" rows="4"
+                            placeholder="Invitados, contenido del capítulo..."
+                            maxlength="300"></textarea>
+                    </div>
+                </div>
+
+                <div class="capitulo-panel__roles" id="capitulo-roles-section">
+                    <label class="capitulo-panel__roles-heading">Roles del capítulo</label>
+                    <p class="capitulo-panel__roles-hint">Asigna cada rol a un locutor conectado. Quien no tenga rol participa solo con micrófono.</p>
+                    <div class="capitulo-roles-grid">
+                        <div class="capitulo-role-field">
+                            <label for="role-dj-select">🎵 DJ / Música (Master)</label>
+                            <select id="role-dj-select" class="capitulo-role-select" data-role-slot="musica">
+                                <option value="">— Sin asignar —</option>
+                            </select>
+                        </div>
+                        <div class="capitulo-role-field">
+                            <label for="role-mensajes-1-select">📢 Mensajes en front (1)</label>
+                            <select id="role-mensajes-1-select" class="capitulo-role-select" data-role-slot="mensajes-1">
+                                <option value="">— Sin asignar —</option>
+                            </select>
+                        </div>
+                        <div class="capitulo-role-field">
+                            <label for="role-mensajes-2-select">📢 Mensajes en front (2)</label>
+                            <select id="role-mensajes-2-select" class="capitulo-role-select" data-role-slot="mensajes-2">
+                                <option value="">— Sin asignar —</option>
+                            </select>
+                        </div>
+                        <div class="capitulo-role-field">
+                            <label for="role-mediador-1-select">🎙️ Mediador de micrófonos (1)</label>
+                            <select id="role-mediador-1-select" class="capitulo-role-select" data-role-slot="mediador-1">
+                                <option value="">— Sin asignar —</option>
+                            </select>
+                        </div>
+                        <div class="capitulo-role-field">
+                            <label for="role-mediador-2-select">🎙️ Mediador de micrófonos (2)</label>
+                            <select id="role-mediador-2-select" class="capitulo-role-select" data-role-slot="mediador-2">
+                                <option value="">— Sin asignar —</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="capitulo-panel__tematicas">
+                    <label for="capitulo-tematica-select">Temáticas del capítulo</label>
+                    <select id="capitulo-tematica-select" class="capitulo-panel__tematica-select">
+                        <option value="">Selecciona una temática…</option>
+                    </select>
+                    <div class="capitulo-panel__otro-box" id="capitulo-tematica-other" hidden>
+                        <input type="text" id="capitulo-tematica-other-input" class="capitulo-panel__otro-input"
+                            placeholder="Nombre de la temática" maxlength="60" autocomplete="off">
+                        <div class="capitulo-panel__otro-actions">
+                            <button type="button" class="btn sm capitulo-panel__dialog-cancel"
+                                id="capitulo-tematica-other-cancel">Cancelar</button>
+                            <button type="button" class="btn sm" id="capitulo-tematica-other-accept">Aceptar</button>
+                        </div>
+                    </div>
+                    <div class="capitulo-panel__tematicas-selected" id="capitulo-tematicas-selected"
+                        aria-live="polite"></div>
+                </div>
+
+                <div class="capitulo-panel__actions">
+                    <button type="button" class="btn sm capitulo-panel__save" id="capitulo-save-btn">Guardar</button>
+                </div>
+
+                <div class="capitulo-panel__overlay" id="capitulo-save-dialog" hidden>
+                    <div class="capitulo-panel__dialog" role="dialog" aria-labelledby="capitulo-dialog-title"
+                        aria-describedby="capitulo-dialog-message">
+                        <p class="capitulo-panel__dialog-title" id="capitulo-dialog-title">¿Guardar capítulo?</p>
+                        <p class="capitulo-panel__dialog-text" id="capitulo-dialog-message">
+                            Se publicarán nombre, descripción, portada y temáticas para los oyentes.
+                        </p>
+                        <div class="capitulo-panel__dialog-actions">
+                            <button type="button" class="btn sm capitulo-panel__dialog-cancel"
+                                id="capitulo-dialog-cancel">No</button>
+                            <button type="button" class="btn sm" id="capitulo-dialog-confirm">Sí, guardar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
+        <!-- ============================================================ -->
+        <!-- SALA DE LOCUTORES                                           -->
+        <!-- ============================================================ -->
+        <div class="card sala-outer-card" style="margin-bottom: 20px;">
+            <div class="sala-header">
+                <div class="sala-title">
+                    <span class="live-dot"></span>
+                    Sala de Locutores
+                    <span id="sala-count"
+                        style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; opacity: 0.6; margin-left: 4px;">(0)</span>
+                </div>
+
+                <!-- Stats de señal (oyentes + mics) -->
+                <div class="sala-stats-inline">
+                    <div class="sala-stat-pill">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span id="listener-count" class="sala-stat-pill__val">0</span>
+                        <span class="sala-stat-pill__lbl">Oyentes</span>
+                    </div>
+                    <div class="sala-stat-pill">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                        <span id="mic-count" class="sala-stat-pill__val">0</span>
+                        <span class="sala-stat-pill__lbl">Mics</span>
+                    </div>
+                </div>
+
+                <!-- Panel del Mediador: un solo toggle (visible solo si eres mediador) -->
+                <div class="mediator-ctrl-panel" id="mediator-panel" style="display:none;">
+                    <button type="button" class="btn-mediator-toggle btn-mediator-toggle--on" id="btn-mediator-toggle-all"
+                        title="Silenciar micrófonos de locutores" aria-label="Silenciar micrófonos de locutores" aria-pressed="true">
+                        <span class="btn-mediator-toggle__icons" aria-hidden="true">
+                            <svg class="btn-mediator-toggle__people" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <svg class="btn-mediator-toggle__mic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                        </span>
+                    </button>
+                </div>
+                <button class="btn-add-locutor" id="btn-add-locutor" style="display: none;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Agregar Locutor
+                </button>
+            </div>
+
+            <audio id="monitor-audio-output" class="monitor-audio-output" playsinline muted
+                aria-hidden="true"></audio>
+
+            <!-- Layout de 2 columnas: locutores + visualizador lateral -->
+            <div class="sala-body-layout">
+                <div class="sala-sections" id="sala-sections">
+                    <section class="sala-section" id="sala-section-live">
+                        <h3 class="sala-section__title">
+                            <span class="live-dot"></span>
+                            Programa al aire
+                            <span class="sala-section__program" id="sala-live-program-name"></span>
+                        </h3>
+                        <div class="sala-grid sala-grid--section" id="sala-grid-live"></div>
+                    </section>
+                    <section class="sala-section sala-section--next" id="sala-section-next" hidden>
+                        <h3 class="sala-section__title">
+                            Capítulo a continuación
+                            <span class="sala-section__program" id="sala-next-program-name"></span>
+                        </h3>
+                        <div class="sala-grid sala-grid--section" id="sala-grid-next"></div>
+                    </section>
+                </div>
+
+                <!-- Visualizador lateral + nivel dB del mix -->
+                <aside class="sala-viz-sidebar">
+                    <span class="sala-viz-sidebar__label">Mix Master</span>
+                    <div class="sala-viz-meter">
+                        <span id="db-level" class="sala-viz-db" title="Nivel del mix">-INF</span>
+                        <canvas id="visualizer-canvas"></canvas>
+                    </div>
+                </aside>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- GRID DE CONTROL (oculto para invitados)                     -->
+        <!-- ============================================================ -->
+        <div class="grid" id="broadcaster-control-grid">
+
+            <!-- Módulo DJ: dispositivo virtual → servidor (no es la salida master) -->
+            <div class="card master-mix-panel" id="master-mix-panel">
+                <div class="master-mix-panel__body">
+                    <section class="master-mix-panel__music" id="music-module-card">
+                        <h3 class="master-mix-panel__section-label">🎵 Módulo de Música</h3>
+                        <p class="master-mix-panel__hint">
+                            Entrada tipo micrófono o dispositivo virtual que envía señal al servidor. Para escucharla en tus auriculares, configura <strong>Retorno</strong> en tu tarjeta de locutor (no suena por los parlantes del equipo).
+                        </p>
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label for="device-select">Dispositivo de entrada DJ</label>
+                            <select id="device-select">
+                                <option value="">-- Escaneando dispositivos --</option>
+                            </select>
+                        </div>
+                        <button class="btn" id="broadcast-btn" disabled type="button">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                            Activar fuente DJ al servidor
+                        </button>
+
+                        <!-- Controles de música (visibles al activar transmisión) -->
+                        <div class="music-controls" id="music-controls" hidden>
+
+                            <!-- Fader de volumen -->
+                            <div class="music-fader-row">
+                                <svg class="music-fader-row__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                                </svg>
+                                <label for="music-volume-fader" class="music-fader-row__label">Volumen música</label>
+                                <input type="range" id="music-volume-fader" class="music-fader"
+                                    min="0" max="100" value="100" step="1" aria-label="Volumen de música">
+                                <span id="music-volume-display" class="music-fader-row__val">100%</span>
+                            </div>
+
+                            <!-- Botón Cancelación de Voz -->
+                            <button type="button" id="vocal-cancel-btn" class="music-tool-btn" aria-pressed="false">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                    <line x1="1" y1="1" x2="23" y2="23"/>
+                                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/>
+                                    <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/>
+                                </svg>
+                                Cancelación de voz
+                            </button>
+
+                            <!-- Auto-duck por nivel de micrófonos de locutores -->
+                            <div class="music-duck-row">
+                                <button type="button" id="auto-duck-btn" class="music-tool-btn" aria-pressed="false">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                                        <polyline points="17 6 23 6 23 12"/>
+                                    </svg>
+                                    Auto-duck cuando locutores hablan
+                                </button>
+                                <div class="music-duck-level" id="music-duck-level-wrap">
+                                    <p class="music-duck-level__intro">La música baja si algún micrófono de locutor supera el umbral de entrada.</p>
+
+                                    <div class="duck-threshold-bar" aria-hidden="false">
+                                        <div class="duck-threshold-bar__labels">
+                                            <span>-60 dB</span>
+                                            <span id="duck-live-db" class="duck-threshold-bar__live">— dB</span>
+                                            <span>0 dB</span>
+                                        </div>
+                                        <div class="duck-threshold-bar__track">
+                                            <div id="duck-mic-level-fill" class="duck-threshold-bar__level"></div>
+                                            <div id="duck-threshold-marker-in" class="duck-threshold-bar__marker duck-threshold-bar__marker--in" title="Umbral entrada (locutores)"></div>
+                                            <div id="duck-threshold-marker-out" class="duck-threshold-bar__marker duck-threshold-bar__marker--out" title="Nivel salida música"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="duck-threshold-control">
+                                        <label for="duck-threshold-db" class="music-duck-level__label">Entrada — umbral locutores</label>
+                                        <input type="range" id="duck-threshold-db" class="music-fader music-fader--small"
+                                            min="-60" max="-10" value="-40" step="1" aria-label="dB de micrófono que activa el duck">
+                                        <span id="duck-threshold-db-display" class="music-fader-row__val">-40 dB</span>
+                                    </div>
+                                    <div class="duck-threshold-control">
+                                        <label for="duck-level-input" class="music-duck-level__label">Salida — nivel música al hablar</label>
+                                        <input type="range" id="duck-level-input" class="music-fader music-fader--small"
+                                            min="5" max="80" value="25" step="5" aria-label="Porcentaje de música cuando hay duck">
+                                        <span id="duck-level-display" class="music-fader-row__val">25%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Mensajes en front: contenedor propio -->
+            <div class="card front-messages-panel" id="front-messages-panel">
+                <div class="message-panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)"
+                        stroke-width="2.5" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Mensajes en Front
+                </div>
+
+                <div class="messages-history" id="messages-history">
+                    <div
+                        style="text-align: center; color: var(--text-muted); font-size: 0.78rem; padding: 12px 0; opacity: 0.7;">
+                        Sin mensajes publicados aún
+                    </div>
+                </div>
+
+                <div class="active-msg-banner" id="active-msg-banner">
+                    <div class="active-msg-info">
+                        <span class="active-msg-label" id="active-msg-label">Mensaje Activo</span>
+                        <span class="active-msg-timer" id="active-msg-timer">00:00</span>
+                    </div>
+                    <button class="btn sm stop" id="btn-clear-message" type="button">Cortar</button>
+                </div>
+
+                <div class="msg-compose-area" id="msg-compose-area" style="display: none;">
+                    <div class="msg-input-row">
+                        <input type="text" id="current-song-text"
+                            placeholder="Canción o mensaje para los oyentes..." maxlength="120">
+                    </div>
+                    <div class="msg-duration-row">
+                        <input type="text" id="message-duration" value="03:00"
+                            style="max-width: 80px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;"
+                            placeholder="MM:SS">
+                        <button class="btn sm" id="publish-message-btn" type="button" style="flex: 1;">⏱ Con timer</button>
+                        <button class="btn sm amber" id="publish-permanent-btn" type="button" style="flex: 1;">📌
+                            Permanente</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consola de logs (fila inferior) -->
+            <div class="card logs-card">
+                <div class="logs-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="4 17 10 11 4 5" />
+                        <line x1="12" y1="19" x2="20" y2="19" />
+                    </svg>
+                    Consola de Sistema
+                </div>
+                <div id="terminal-log" class="terminal-log">
+                    <div class="log-entry"><span class="log-time">[--:--:--]</span> Motor de sala WebRTC inicializado.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+            </div>
+        </div>
+
+        <!-- Botón flotante para mostrar el chat (visible solo cuando está oculto) -->
+        <button id="show-chat-floating-btn" class="btn primary" style="display: none; position: fixed; right: 20px; bottom: 20px; z-index: 50; border-radius: 50px; padding: 10px 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 6px;">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            Chat
+        </button>
+
+        <!-- Chat fijo a la derecha (columna independiente del scroll principal) -->
+        <aside class="transmisor-chat-rail card chat-card" id="chat-card" aria-label="Chat interno de locutores">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)"
+                        stroke-width="2.5" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Chat Interno
+                </div>
+                <button type="button" id="studio-chat-toggle-btn" class="studio-chat-toggle-btn"
+                    aria-expanded="true" aria-controls="studio-chat-collapsible" title="Ocultar chat">
+                    <span class="studio-chat-toggle-label">Ocultar</span>
+                    <svg class="studio-chat-toggle-icon studio-chat-toggle-icon--collapse" width="18" height="18"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="18 15 12 9 6 15" />
+                    </svg>
+                    <svg class="studio-chat-toggle-icon studio-chat-toggle-icon--expand" width="18" height="18"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                        <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                </button>
+            </div>
+            <div id="studio-chat-collapsible" class="studio-chat-collapsible rc-chat">
+                <div class="rc-chat-presence-wrap" id="studio-chat-presence-wrap">
+                    <div id="studio-chat-presence" class="rc-chat-presence" aria-label="Locutores conectados"></div>
+                    <p id="studio-chat-presence-hint" class="rc-chat-presence-hint"></p>
+                </div>
+                <div id="chat-notifications" class="chat-notifications" hidden aria-live="polite"></div>
+                <div id="chat-reply-preview" class="chat-reply-preview" hidden>
+                    <div class="chat-reply-preview__body">
+                        <span class="chat-reply-preview__label">Respondiendo a</span>
+                        <span class="chat-reply-preview__text" id="chat-reply-preview-text"></span>
+                    </div>
+                    <button type="button" class="chat-reply-preview__cancel" id="chat-reply-preview-cancel" aria-label="Cancelar respuesta">×</button>
+                </div>
+                <div class="chat-messages rc-chat-messages" id="chat-messages">
+                    <div
+                        style="text-align:center; color: var(--text-muted); font-size:0.78rem; padding: 20px 0; opacity: 0.6;">
+                        Iniciando chat...
+                    </div>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="chat-input" placeholder="Mensaje a los locutores..." maxlength="200">
+                    <button class="btn sm" id="chat-send-btn" style="flex-shrink:0; width:auto; padding: 9px 14px;"
+                        type="button" aria-label="Enviar mensaje">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Selección de tipo de locutor                         -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-add-locutor">
+        <div class="modal-box">
+            <div class="modal-title">Agregar a la Sala</div>
+            <div class="modal-subtitle">¿Cómo se incorpora este locutor o invitado?</div>
+            <div class="modal-section-btns">
+                <button class="modal-option-btn" id="btn-tipo-presencial">
+                    <div class="modal-option-icon">🎙️</div>
+                    <div>
+                        <div style="font-weight: 700; margin-bottom: 2px;">Invitado Presencial</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Está aquí físicamente y comparte tu
+                            dispositivo</div>
+                    </div>
+                </button>
+                <button class="modal-option-btn" id="btn-tipo-telematico">
+                    <div class="modal-option-icon">📡</div>
+                    <div>
+                        <div style="font-weight: 700; margin-bottom: 2px;">Invitado Telemático</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Se conecta desde su propio
+                            dispositivo con acceso temporal</div>
+                    </div>
+                </button>
+            </div>
+            <button class="btn ghost" id="btn-cancel-add">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Invitado Presencial                                   -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-presencial">
+        <div class="modal-box">
+            <button class="modal-back-btn" id="btn-back-presencial">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="15 18 9 12 15 6" />
+                </svg>
+                Volver
+            </button>
+            <div class="modal-title">Invitado Presencial</div>
+            <div class="modal-subtitle">El invitado comparte tu dispositivo y puedes asignarle un micrófono dentro de tu
+                espacio.</div>
+            <div class="modal-form">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Nombre o Apodo</label>
+                    <input type="text" id="presencial-nombre" placeholder="Ej: Carlos o «El Profe»" maxlength="40">
+                </div>
+                <div id="modal-presencial-error" class="modal-error">Por favor ingresa un nombre.</div>
+                <button class="btn" id="btn-confirm-presencial">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Agregar a la Sala
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Invitado Telemático                                   -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-telematico">
+        <div class="modal-box">
+            <button class="modal-back-btn" id="btn-back-telematico">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="15 18 9 12 15 6" />
+                </svg>
+                Volver
+            </button>
+            <div class="modal-title">Invitado Telemático</div>
+            <div class="modal-subtitle">Crea credenciales provisorias para que el invitado se conecte desde su
+                dispositivo.</div>
+            <div class="modal-form" id="telematico-form">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Nombre del Invitado</label>
+                    <input type="text" id="telematico-nombre" placeholder="Nombre o apodo" maxlength="40">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Email Provisorio</label>
+                    <input type="email" id="telematico-email" placeholder="invitado@temporal.com">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Contraseña Provisoria</label>
+                    <input type="password" id="telematico-password" placeholder="Mínimo 6 caracteres">
+                </div>
+                <div id="modal-telematico-error" class="modal-error"></div>
+                <button class="btn cyan" id="btn-confirm-telematico">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    Crear Acceso Temporal
+                </button>
+            </div>
+            <!-- Credenciales generadas -->
+            <div id="telematico-credentials" style="display:none;">
+                <div
+                    style="background: rgba(0,243,255,0.06); border: 1px solid rgba(0,243,255,0.25); border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+                    <div
+                        style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 5px;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)"
+                            stroke-width="2.5">
+                            <polyline points="9 11 12 14 22 4" />
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                        </svg>
+                        Credenciales para compartir
+                    </div>
+                    <div id="telematico-cred-display"
+                        style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--accent-secondary); line-height: 1.8;">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn sm ghost" id="btn-copy-credentials" style="flex: 1;">📋 Copiar</button>
+                    <button class="btn sm" id="btn-close-telematico" style="flex: 1;">✓ Listo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Vista restringida para invitado telemático           -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-guest-view" style="z-index: 2000;">
+        <div class="modal-box" style="text-align: center; max-width: 380px;">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">📡</div>
+            <div class="modal-title" style="justify-content: center; display: flex;">Bienvenido/a</div>
+            <div class="modal-subtitle" id="guest-welcome-msg" style="margin-top: 6px;">
+                Has sido invitado/a como locutor telemático. Selecciona tu micrófono para comenzar.
+            </div>
+            <div class="form-group" style="text-align: left; margin-top: 16px; margin-bottom: 12px;">
+                <label>Tu Dispositivo de Audio</label>
+                <select id="guest-device-select">
+                    <option value="">-- Escaneando dispositivos --</option>
+                </select>
+            </div>
+            <button class="btn" id="guest-join-btn" disabled>Unirme a la Sala</button>
+        </div>
+    </div>
+
+    <footer class="site-footer" role="contentinfo">
+        <p class="site-footer__copy">© 2026 Radio Cola</p>
+        <nav class="site-footer__legal" aria-label="Enlaces legales">
+            <a href="politica-privacidad.html">Política de privacidad</a>
+            <span class="site-footer__sep" aria-hidden="true">·</span>
+            <a href="condiciones-servicio.html">Condiciones del servicio</a>
+        </nav>
+    </footer>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="chat-notify-overlay" id="chat-notify-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="chat-notify-title">
+        <div class="chat-notify-dialog">
+            <h3 class="chat-notify-dialog__title" id="chat-notify-title">Te respondieron en el chat</h3>
+            <p class="chat-notify-dialog__body" id="chat-notify-body"></p>
+            <div class="chat-notify-dialog__actions">
+                <button type="button" class="btn sm" id="chat-notify-view-btn">Ver mensaje</button>
+                <button type="button" class="btn sm cyan" id="chat-notify-reply-btn">Responder</button>
+                <button type="button" class="btn sm secondary" id="chat-notify-cancel-btn">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./JS/transmisor.js"></script>
+</body>
+
+</html>

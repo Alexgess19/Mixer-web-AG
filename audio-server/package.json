@@ -1,0 +1,21 @@
+{
+  "name": "radio-cola-audio-server",
+  "version": "1.0.0",
+  "description": "Consola central de audio — mediasoup, mezcla, grabación multipista, streaming",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.10.0",
+    "mediasoup": "^3.14.16",
+    "ws": "^8.18.0"
+  }
+}

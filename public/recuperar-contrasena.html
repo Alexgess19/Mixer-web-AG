@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio AG Suite — Nueva contraseña</title>
+    <meta name="description" content="Restablece la contraseña de tu cuenta de locutor en Audio AG Suite.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="./CSS/mainIndex.css">
+    <link rel="stylesheet" href="./CSS/recuperar-contrasena.css">
+    <link rel="stylesheet" href="./CSS/legal.css">
+    <script src="https://www.google.com/recaptcha/enterprise.js?render=6LfYdQMtAAAAAC-eKqejf7LtLh7Zft5bhsFiJH6T" async defer></script>
+</head>
+
+<body class="recovery-page-body">
+    <header class="top-bar">
+        <a href="index.html" class="top-bar-btn">← Volver a la radio</a>
+    </header>
+
+    <main class="recovery-page">
+        <div class="recovery-card">
+            <h1 class="recovery-title">Nueva contraseña</h1>
+            <p class="recovery-subtitle" id="recovery-subtitle">Verificando enlace de recuperación…</p>
+
+            <div id="recovery-loading" class="recovery-state">
+                <span class="recovery-spinner"></span>
+            </div>
+
+            <div id="recovery-error" class="recovery-state" hidden>
+                <p id="recovery-error-text" class="recovery-error-text"></p>
+                <a href="index.html" class="btn recovery-btn-secondary">Ir al inicio</a>
+            </div>
+
+            <form id="recovery-form" class="recovery-form" hidden>
+                <p class="recovery-email-hint" id="recovery-email-hint"></p>
+
+                <div class="recovery-field">
+                    <label for="recovery-password">Nueva contraseña</label>
+                    <div class="password-field-wrap">
+                        <input type="password" id="recovery-password" required minlength="6" maxlength="128"
+                            autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+                        <button type="button" class="toggle-password-btn" aria-label="Ver/ocultar contraseña"
+                            data-target="recovery-password">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="recovery-field">
+                    <label for="recovery-password-confirm">Confirmar contraseña</label>
+                    <div class="password-field-wrap">
+                        <input type="password" id="recovery-password-confirm" required minlength="6" maxlength="128"
+                            autocomplete="new-password" placeholder="Repite la contraseña">
+                        <button type="button" class="toggle-password-btn" aria-label="Ver/ocultar contraseña"
+                            data-target="recovery-password-confirm">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <ul class="recovery-rules" id="recovery-rules">
+                    <li id="rule-length">Al menos 6 caracteres</li>
+                    <li id="rule-match">Las contraseñas coinciden</li>
+                </ul>
+
+                <div id="recovery-form-error" class="recovery-form-error" hidden></div>
+
+                <button type="submit" id="recovery-submit-btn" class="btn recovery-btn-primary" disabled>
+                    Guardar contraseña
+                </button>
+            </form>
+
+            <div id="recovery-success" class="recovery-state" hidden>
+                <p class="recovery-success-text">¡Contraseña actualizada! Redirigiendo a la radio…</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+        <p class="site-footer__copy">© 2026 Radio Cola</p>
+        <nav class="site-footer__legal" aria-label="Enlaces legales">
+            <a href="politica-privacidad.html">Política de privacidad</a>
+            <span class="site-footer__sep" aria-hidden="true">·</span>
+            <a href="condiciones-servicio.html">Condiciones del servicio</a>
+        </nav>
+        <p class="site-footer__recaptcha">
+            Este sitio está protegido por reCAPTCHA.
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacidad</a>
+            y <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Términos</a> de Google.
+        </p>
+    </footer>
+
+    <script type="module" src="./JS/RecuperarContrasena.js"></script>
+    <script>
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.toggle-password-btn');
+            if (!btn) return;
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            btn.innerHTML = showing
+                ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
+                : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+        });
+    </script>
+</body>
+
+</html>

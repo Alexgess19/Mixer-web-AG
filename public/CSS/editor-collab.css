@@ -1,0 +1,148 @@
+
+/* --- Configuración de Proyecto (Colaboradores) --- */
+.collab-section-title {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 8px 0;
+    font-weight: 600;
+}
+
+.collab-author-info {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.9rem;
+    color: #fff;
+}
+
+.collab-list {
+    list-style: none;
+    margin: 0 0 16px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.collab-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.collab-row__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.collab-row__name {
+    font-size: 0.9rem;
+    color: #fff;
+    font-weight: 500;
+}
+
+.collab-row__email {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.collab-row__actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.collab-role-select {
+    background: rgba(0, 0, 0, 0.3);
+    color: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.collab-role-select:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.btn-remove-collab {
+    background: none;
+    border: none;
+    color: #ff6b9d;
+    cursor: pointer;
+    padding: 4px;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.btn-remove-collab:hover {
+    opacity: 1;
+}
+
+.collab-add-section {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 16px;
+}
+
+.btn-toggle-add-collab {
+    background: none;
+    border: none;
+    color: var(--accent-main, #7c5cff);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    padding: 4px 0;
+}
+
+.btn-toggle-add-collab:hover {
+    text-decoration: underline;
+}
+
+.collab-add-form {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.collab-add-user-info {
+    font-size: 0.85rem;
+    color: #2ecc71;
+    background: rgba(46, 204, 113, 0.1);
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(46, 204, 113, 0.3);
+}
+
+/* Encabezados en Cargar Capítulo */
+.chapter-picker-section-label {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 16px 0 8px 0;
+    font-weight: 600;
+    padding-left: 4px;
+}

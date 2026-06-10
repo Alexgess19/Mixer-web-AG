@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Test beat grid — Radio Cola</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 1.5rem; background: #111; color: #eee; }
+        .ok { color: #6f6; }
+        .fail { color: #f66; }
+        pre { background: #222; padding: 1rem; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <h1>Test beat grid (motor espectral PCM)</h1>
+    <pre id="log">Ejecutando…</pre>
+    <script type="module">
+        import {
+            analyzeBeatGrid,
+            analyzeBeatGridAsync,
+            serializeProBeatGrid,
+            deserializeProBeatGrid,
+            PRO_BEAT_GRID_ENGINE_VERSION
+        } from './JS/djBeatGrid.js';
+        import { buildStraightBeatgrid } from './JS/editorBeatgrid.js';
+
+        const log = document.getElementById('log');
+        const lines = [];
+        function ok(msg) { lines.push('✓ ' + msg); }
+        function fail(msg) { lines.push('✗ ' + msg); throw new Error(msg); }
+
+        function createKickBuffer(bpm = 120, durationSec = 10, sr = 44100) {
+            const beatSec = 60 / bpm;
+            const len = Math.floor(durationSec * sr);
+            const data = new Float32Array(len);
+            for (let beat = 0; beat * beatSec < durationSec - 0.05; beat++) {
+                const start = Math.floor(beat * beatSec * sr);
+                const clickLen = Math.floor(sr * 0.025);
+                for (let i = 0; i < clickLen; i++) {
+                    const idx = start + i;
+                    if (idx >= len) break;
+                    data[idx] = Math.exp(-i / (sr * 0.004)) * 0.9;
+                }
+            }
+            return new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 1 });
+        }
+
+        function assertFourFour(beats) {
+            const downbeats = beats.filter((b) => b.isDownbeat).map((b) => b.time);
+            for (let i = 1; i < downbeats.length; i++) {
+                const span = downbeats[i] - downbeats[i - 1];
+                const beatSec = span / 4;
+                for (let k = 1; k < 4; k++) {
+                    const t = downbeats[i - 1] + k * beatSec;
+                    const nearest = beats.reduce((best, b) =>
+                        Math.abs(b.time - t) < Math.abs(best.time - t) ? b : best, beats[0]);
+                    if (Math.abs(nearest.time - t) > 0.08) {
+                        fail(`compás irregular entre ${downbeats[i - 1].toFixed(2)} y ${downbeats[i].toFixed(2)}`);
+                    }
+                }
+            }
+        }
+
+        (async () => {
+            try {
+                ok(`Motor v${PRO_BEAT_GRID_ENGINE_VERSION}`);
+
+                const buffer = createKickBuffer(128, 12);
+                const pro = analyzeBeatGrid(buffer, { trimStart: 0, trimEnd: 12 });
+                if (!pro?.beats?.length) fail('pro grid vacío');
+                if (Math.abs(pro.bpm - 128) > 4) fail('BPM incorrecto: ' + pro.bpm);
+                if (!pro.beats[0]?.isDownbeat) fail('primer beat no es downbeat');
+                assertFourFour(pro.beats);
+                ok(`Sync grid: BPM=${pro.bpm.toFixed(1)}, beats=${pro.beats.length}`);
+
+                const longBuffer = createKickBuffer(120, 60);
+                const asyncPro = await analyzeBeatGridAsync(longBuffer, {
+                    trimStart: 0,
+                    trimEnd: 60,
+                    maxAnalyzeSec: 30,
+                    useWorker: true
+                });
+                if (!asyncPro?.beats?.length) fail('async grid vacío');
+                ok(`Async grid (60 s): ${asyncPro.beats.length} beats, BPM=${asyncPro.bpm.toFixed(1)}`);
+
+                const packed = serializeProBeatGrid(pro);
+                const restored = deserializeProBeatGrid(packed);
+                if (restored.beats.length !== pro.beats.length) fail('round-trip');
+                ok(`Serialización: ${packed.beats.length} puntos`);
+
+                const clip = {
+                    bpmOriginal: pro.bpm,
+                    trimStart: 0,
+                    trimEnd: 12,
+                    durationSec: 12,
+                    beatAnchorSec: pro.anchorSec,
+                    proBeatGrid: restored,
+                    beatGridLocked: false
+                };
+                const grid = buildStraightBeatgrid(clip);
+                if ((grid.beats?.length ?? 0) < 8) fail('buildStraightBeatgrid vacío');
+                ok(`Editor grid: ${grid.beats.length} beats visibles`);
+
+                lines.push('');
+                lines.push('Todas las pruebas pasaron.');
+                log.className = 'ok';
+            } catch (e) {
+                lines.push('');
+                lines.push(String(e.message || e));
+                log.className = 'fail';
+            }
+            log.textContent = lines.join('\n');
+        })();
+    </script>
+</body>
+</html>

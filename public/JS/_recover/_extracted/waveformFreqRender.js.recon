@@ -1,0 +1,83 @@
+/**
+ * Desplaza todo el grid en bloque para alinearlo con picos visibles del espectrograma.
+ * Solo dibujo — no altera BPM ni compás (shift uniforme).
+ */
+export function alignBeatsToVisualPhase(beats, visualPeakTimesRel, trimStart, beatSec) {
+    if (!beats?.length || !visualPeakTimesRel?.length || !beatSec) return beats;
+
+    const maxShift = beatSec * 0.22;
+    /** @type {number[]} */
+    const peaks = [];
+    let last = -Infinity;
+    for (let i = 0; i < visualPeakTimesRel.length; i++) {
+        const t = visualPeakTimesRel[i];
+        if (t - last >= beatSec * 0.28) {
+            peaks.push(t);
+            last = t;
+        }
+    }
+    if (!peaks.length) return beats;
+
+    /** @type {number[]} */
+    const deltas = [];
+    for (const b of beats) {
+        const rel = b.time - trimStart;
+        let bestD = maxShift;
+        let bestDelta = null;
+        for (const p of peaks) {
+            const d = Math.abs(p - rel);
+            if (d < bestD) {
+                bestD = d;
+                bestDelta = p - rel;
+            }
+        }
+        if (bestDelta != null) deltas.push(bestDelta);
+    }
+
+    if (deltas.length < 4) return beats;
+    deltas.sort((a, b) => a - b);
+    const med = deltas[Math.floor(deltas.length / 2)];
+    if (Math.abs(med) < 0.001 || Math.abs(med) > maxShift) return beats;
+
+    return beats.map((b) => ({ ...b, time: b.time + med }));
+}
+
+/**
+ * Ajusta tiempos de beats al pico visible más cercano (legacy, preferir alignBeatsToVisualPhase).
+ */
+export function snapBeatsToVisualPeaks(
+    beats,
+    visualPeakTimesRel,
+    trimStart,
+    trimDur,
+    canvasWidth,
+    maxShiftSec
+) {
+    if (!beats?.length || !visualPeakTimesRel?.length || trimDur <= 0 || canvasWidth <= 0) {
+        return beats;
+    }
+    const peaks = [];
+    let last = -Infinity;
+    for (let i = 0; i < visualPeakTimesRel.length; i++) {
+        const t = visualPeakTimesRel[i];
+        if (t - last >= maxShiftSec * 0.35) {
+            peaks.push(t);
+            last = t;
+        }
+    }
+    if (!peaks.length) return beats;
+
+    return beats.map((b) => {
+        const rel = b.time - trimStart;
+        let bestT = b.time;
+        let bestD = maxShiftSec;
+        for (const peakRel of peaks) {
+            const d = Math.abs(peakRel - rel);
+            if (d < bestD) {
+                bestD = d;
+                bestT = trimStart + peakRel;
+            }
+        }
+        return bestT === b.time ? b : { ...b, time: bestT };
+    });
+}

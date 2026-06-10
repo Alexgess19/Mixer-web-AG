@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio Cola — Editor multipista</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./CSS/editor.css">
+    <link rel="stylesheet" href="./CSS/editor-collab.css">
+    <link rel="stylesheet" href="./CSS/chat-unified.css">
+    <link rel="stylesheet" href="./CSS/chat-replies.css">
+    <link rel="stylesheet" href="./CSS/legal.css">
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+<header class="editor-header">
+    <div class="editor-header__top">
+        <div class="editor-header__top-left">
+            <div class="editor-project-menu">
+                <button type="button" id="btn-project-menu" class="btn-project-menu" aria-expanded="false" aria-haspopup="menu" aria-controls="editor-project-menu-dropdown" title="Proyecto">
+                    <svg class="btn-project-menu__icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>
+                    </svg>
+                </button>
+                <div id="editor-project-menu-dropdown" class="editor-project-menu__dropdown" role="menu" hidden>
+                    <button type="button" id="btn-new-project" class="editor-project-menu__item" role="menuitem">Nuevo proyecto</button>
+                    <button type="button" id="btn-load-chapter" class="editor-project-menu__item" role="menuitem">Cargar capítulo</button>
+                    <button type="button" id="btn-project-settings" class="editor-project-menu__item" role="menuitem" disabled>⚙ Configuración del proyecto</button>
+                    <button type="button" id="btn-assign-emision" class="editor-project-menu__item" role="menuitem" disabled>Asignar a emisión</button>
+                    <button type="button" id="btn-save-project" class="editor-project-menu__item editor-project-menu__item--save" role="menuitem">Guardar proyecto</button>
+                </div>
+            </div>
+            <div class="editor-header__audio" aria-label="Audio y modo de escucha">
+                <div class="editor-audio-device-wrap">
+                    <label for="editor-audio-input">Entrada</label>
+                    <select id="editor-audio-input" title="Micrófono para grabar espectrogramas y llamada de voz"></select>
+                </div>
+                <div class="editor-audio-device-wrap">
+                    <label for="editor-audio-output">Salida</label>
+                    <select id="editor-audio-output" title="Audífonos o altavoces para escuchar el pergamino"></select>
+                </div>
+            </div>
+        </div>
+        <a href="./transmisor.html" class="editor-back-btn">← Volver al transmisor</a>
+    </div>
+
+    <div class="editor-header__body">
+        <div class="editor-header__info">
+            <div class="editor-header__transport-row">
+                <div class="transport-controls transport-controls--header" aria-label="Reproducción">
+                    <button type="button" id="btn-stop" class="transport-btn" disabled title="Parar" aria-label="Parar">■</button>
+                    <button type="button" id="btn-play-pause" class="transport-btn transport-btn--play-pause" title="Reproducir" aria-label="Reproducir">▶</button>
+                    <button type="button" id="btn-loop" class="transport-btn transport-btn--loop" title="Reproducir en bucle" aria-label="Bucle" aria-pressed="false">🔁</button>
+                    <button type="button" id="btn-playhead-follow" class="transport-btn transport-btn--playhead-follow" title="Seguir playhead (línea centrada, el pergamino se desplaza)" aria-label="Seguir playhead centrado" aria-pressed="false"></button>
+                </div>
+            </div>
+            <h1 id="editor-chapter-title" class="editor-chapter-title" hidden></h1>
+            <p class="editor-meta" id="editor-chapter-meta">Cargar capítulo para editar o escuchar</p>
+            <p class="editor-rutas" id="editor-rutas-anteriores"></p>
+            <p class="editor-banner editor-banner--locked" id="editor-locked-banner" hidden></p>
+        </div>
+
+        <div class="editor-header__center">
+            <div class="editor-countdown" id="editor-countdown-wrap">
+                <span class="editor-countdown__label">Tiempo para emitir</span>
+                <span id="editor-countdown" class="editor-countdown__value">—</span>
+            </div>
+            <div class="atomic-clock-wrap">
+                <span class="atomic-clock-label">⏱</span>
+                <span id="atomic-clock" class="atomic-clock">00:00.0</span>
+            </div>
+        </div>
+
+        <div class="editor-toolbar" aria-label="Herramientas de edición">
+            <div class="editor-toolbar__group editor-toolbar__group--edit">
+                <button type="button" id="btn-undo" class="btn-undo-redo" title="Deshacer (máx. 15, solo este navegador)" disabled>↶</button>
+                <button type="button" id="btn-redo" class="btn-undo-redo" title="Rehacer" disabled>↷</button>
+                <button type="button" id="btn-editor-history" class="btn-undo-redo btn-editor-history" title="Historial local — restablecer hasta un punto">🕘</button>
+                <span id="editor-sync-status" class="editor-sync-status" aria-live="polite" hidden>—</span>
+                <button type="button" id="btn-split" title="Subdividir clip en el playhead (S)">✂</button>
+                <button type="button" id="btn-set-in" title="Inicio de escucha (I)">[ In</button>
+                <button type="button" id="btn-set-out" title="Fin de escucha (O)">Out ]</button>
+                <button type="button" id="btn-export-mix" title="Previsualizar mezcla (no publica)">⬇</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div id="editor-program-layout" class="editor-program-layout">
+
+    <div class="editor-workspace">
+
+        <div id="editor-loading" class="editor-loading-overlay" hidden aria-hidden="true">
+            <div class="editor-loading-box" role="status" aria-live="polite" aria-busy="true">
+                <div class="editor-loading-spinner" aria-hidden="true"></div>
+                <p id="editor-loading-message" class="editor-loading-message">Cargando espacio de trabajo…</p>
+            </div>
+        </div>
+
+        <main class="editor-main editor-main--workspace" id="editor-main">
+
+            <div class="preview-range-row">
+                <div class="preview-range-bar" id="preview-range-bar">
+                    <div class="preview-range-track" title="Clic para ir a esa posición en el timeline">
+                        <div class="preview-range-fill" id="preview-range-fill"></div>
+                        <div class="preview-playhead-marker" id="preview-playhead-marker" hidden aria-hidden="true" title="Posición de reproducción"></div>
+                        <div class="preview-marker preview-marker--in" id="preview-marker-in" title="Inicio de escucha"></div>
+                        <div class="preview-marker preview-marker--out" id="preview-marker-out" title="Fin de escucha"></div>
+                    </div>
+                </div>
+                <div class="preview-range-duration" aria-label="Duración del pergamino">
+                    <label for="timeline-duration-input" class="preview-range-duration__label">Duración</label>
+                    <input type="text" id="timeline-duration-input" class="preview-range-duration__input"
+                        inputmode="numeric" autocomplete="off" spellcheck="false"
+                        maxlength="11" placeholder="00:00:00"
+                        title="Duración total del timeline (hh:mm:ss)" value="00:01:00" />
+                </div>
+                <div class="editor-toolbar__group editor-toolbar__group--zoom preview-range-zoom" aria-label="Zoom del espectrograma">
+                    <button type="button" id="btn-zoom-out" title="Alejar">－</button>
+                    <input type="range" id="zoom-slider" min="2" max="120" value="24" title="Zoom">
+                    <span id="zoom-label" class="zoom-label">24 px/s</span>
+                    <button type="button" id="btn-zoom-in" title="Acercar">＋</button>
+                    <button type="button" id="btn-fit" title="Ajustar a pantalla">↔</button>
+                </div>
+            </div>
+
+            <div class="editor-tracks-wrap">
+                <div class="track-labels-col">
+                    <div class="track-label-ruler-spacer">
+                        <button type="button" id="btn-add-pergamino-franja" class="btn-add-pergamino-franja"
+                            title="Añadir espectrograma" disabled>+</button>
+                    </div>
+                    <div id="track-label-rows" class="track-label-rows"></div>
+                </div>
+                <div class="timeline-viewport" id="timeline-viewport">
+                    <div class="timeline-scroll" id="timeline-scroll">
+                        <div class="timeline-inner" id="timeline-inner">
+                            <div class="timeline-ruler" id="timeline-ruler"></div>
+                            <div class="timeline-body" id="timeline-body"></div>
+                        </div>
+                    </div>
+                    <div id="playhead-line" class="playhead-line" style="display:none;" aria-hidden="true"></div>
+                </div>
+            </div>
+
+            <footer class="editor-footer">
+                <span class="status" id="editor-status">Listo</span>
+                <nav class="site-footer__legal" aria-label="Legal" style="margin-left:auto;">
+                    <a href="politica-privacidad.html">Privacidad</a>
+                    <span class="site-footer__sep">·</span>
+                    <a href="condiciones-servicio.html">Condiciones</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+
+    <aside class="editor-sidebar editor-sidebar--right" id="editor-chat-sidebar">
+        <button type="button" id="btn-collapse-chat" class="editor-chat-collapse-btn" aria-expanded="true" aria-controls="editor-chat-sidebar-inner" title="Ocultar chat">›</button>
+        <div id="editor-chat-sidebar-inner" class="editor-sidebar__inner">
+        <section class="editor-sidebar__block editor-chat-panel rc-chat">
+            <header class="edit-chat-header">
+                <h2 class="edit-chat-header__title">Chat de edición</h2>
+                <button type="button" id="btn-voice-call" class="btn-voice-call" title="Entrar a la sala de llamada" aria-label="Entrar a la sala de llamada">
+                    <svg class="btn-voice-call__icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                    </svg>
+                </button>
+            </header>
+            <p class="edit-voice-status" id="voice-status">Toca el icono de llamada para unirte al audio del equipo.</p>
+            <div class="rc-chat-presence-wrap">
+                <div id="edit-presence-avatars" class="rc-chat-presence edit-presence-avatars" aria-label="Locutores conectados"></div>
+            </div>
+            <div class="edit-chat-scroll">
+                <div id="edit-chat-notifications" class="edit-chat-notifications" hidden></div>
+                <div id="edit-chat-list" class="edit-chat-list rc-chat-messages" role="log" aria-live="polite"></div>
+            </div>
+            <footer class="edit-chat-footer">
+                <div class="edit-chat-compose-wrap">
+                    <div id="edit-chat-reply-preview" class="edit-chat-reply-preview chat-reply-preview" hidden>
+                        <div class="chat-reply-preview__body">
+                            <span class="edit-chat-reply-preview__label chat-reply-preview__label">Respondiendo a</span>
+                            <span id="edit-chat-reply-preview-text" class="chat-reply-preview__text"></span>
+                        </div>
+                        <button type="button" class="edit-chat-reply-preview__cancel chat-reply-preview__cancel" id="edit-chat-reply-preview-cancel" aria-label="Cancelar respuesta">×</button>
+                    </div>
+                    <div class="edit-chat-compose rc-chat-compose">
+                        <input type="text" id="edit-chat-input" placeholder="Escribe al equipo de edición…" maxlength="300" autocomplete="off">
+                        <button type="button" id="edit-chat-send" title="Enviar mensaje">Enviar</button>
+                    </div>
+                </div>
+                <span id="edit-chat-counter" class="edit-chat-counter rc-chat-counter">0/300</span>
+            </footer>
+        </section>
+        </div>
+    </aside>
+    <input type="file" id="grafema-strip-file-input" accept="audio/*" hidden>
+</div>
+
+<div id="clip-context-menu" class="clip-context-menu" hidden>
+    <div class="clip-context-menu__layers-wrap" hidden>
+        <button type="button" data-action="layers-toggle" class="clip-context-menu__layers-btn">
+            Seleccionar capa
+        </button>
+        <div id="clip-layer-flyout" class="clip-layer-flyout" hidden role="menu" aria-label="Capas superpuestas en esta pista"></div>
+    </div>
+    <div class="clip-context-menu__transfer-wrap" hidden>
+        <button type="button" data-action="copy">Copiar segmento</button>
+        <button type="button" data-action="cut">Cortar segmento</button>
+        <button type="button" data-action="paste-here">Pegar en esta franja (playhead)</button>
+        <div class="clip-context-menu__move-wrap" hidden>
+            <button type="button" data-action="move-toggle" class="clip-context-menu__layers-btn">
+                Mover a otra franja
+            </button>
+            <div id="clip-move-flyout" class="clip-layer-flyout" hidden role="menu" aria-label="Franjas de destino"></div>
+        </div>
+    </div>
+    <div class="clip-context-menu__bpm-wrap" hidden>
+        <button type="button" data-action="bpm-toggle" class="clip-context-menu__layers-btn">BPM</button>
+        <div id="clip-bpm-flyout" class="clip-layer-flyout" hidden role="menu" aria-label="Opciones de BPM"></div>
+    </div>
+    <button type="button" data-action="volume">Editar volumen</button>
+    <button type="button" data-action="trim">Recortar pista</button>
+    <button type="button" data-action="split">Subdividir en playhead</button>
+    <button type="button" data-action="delete" class="danger">Eliminar segmento</button>
+</div>
+
+<div id="track-context-menu" class="clip-context-menu" hidden>
+    <button type="button" data-action="paste">Pegar audio aquí (playhead)</button>
+</div>
+
+<div id="save-project-modal" class="editor-modal" hidden>
+    <div class="editor-modal__box">
+        <h2>Guardar proyecto</h2>
+        <p id="save-modal-vote-status" class="editor-sidebar__hint"></p>
+        <div class="vote-actions">
+            <button type="button" id="modal-vote-yes" class="btn-vote btn-vote--yes">✔ Conforme</button>
+            <button type="button" id="modal-vote-no" class="btn-vote btn-vote--no">✖ No conforme</button>
+        </div>
+        <div class="editor-modal__actions">
+            <button type="button" id="modal-cancel" class="btn-modal-cancel">Cancelar</button>
+            <button type="button" id="btn-publish-chapter" class="btn-publish" disabled>Generar mezcla final (50%+1)</button>
+        </div>
+    </div>
+</div>
+
+<div id="new-project-modal" class="editor-modal" hidden>
+    <div class="editor-modal__box editor-modal__box--wide new-project-modal">
+        <h2>Nuevo proyecto</h2>
+        <p class="editor-sidebar__hint">
+            Si no eliges programa, el proyecto se guarda en tu carpeta temporal personal. Podrás asignarlo a un capítulo para emisión más adelante.
+        </p>
+        <label class="new-project-field" for="new-project-name">
+            <span class="new-project-field__label">Nombre del proyecto</span>
+            <input type="text" id="new-project-name" class="new-project-field__input" maxlength="120" placeholder="Ej. Especial verano 2026" autocomplete="off">
+        </label>
+        <label class="new-project-field" for="new-project-program">
+            <span class="new-project-field__label">Programa <span class="new-project-field__optional">(opcional)</span></span>
+            <select id="new-project-program" class="new-project-field__input">
+                <option value="">— Sin programa (carpeta temporal) —</option>
+            </select>
+        </label>
+        <p class="new-project-chapters-heading">Capítulos del programa y previsualización</p>
+        <div id="new-project-chapters-loading" class="chapter-picker-loading" hidden>Cargando capítulos…</div>
+        <div id="new-project-chapters-empty" class="chapter-picker-empty" hidden>
+            Selecciona un programa para ver sus capítulos.
+        </div>
+        <ul id="new-project-chapters-list" class="chapter-picker-list new-project-chapters-list" role="list"></ul>
+        <p id="new-project-ruta-hint" class="new-project-ruta-hint editor-sidebar__hint" hidden></p>
+        <div class="editor-modal__actions">
+            <button type="button" id="new-project-cancel" class="btn-modal-cancel">Cancelar</button>
+            <button type="button" id="new-project-accept" class="btn-publish" disabled>Crear y abrir</button>
+        </div>
+    </div>
+</div>
+
+<div id="assign-emision-modal" class="editor-modal" hidden>
+    <div class="editor-modal__box editor-modal__box--wide assign-emision-modal">
+        <h2>Asignar a emisión</h2>
+        <p class="editor-sidebar__hint">
+            El audio saldrá de tu carpeta temporal y pasará al programa elegido. Se creará el capítulo correspondiente en la ruta del programa.
+        </p>
+        <p id="assign-emision-project-name" class="assign-emision-project-name"></p>
+        <label class="new-project-field" for="assign-emision-program">
+            <span class="new-project-field__label">Programa de emisión</span>
+            <select id="assign-emision-program" class="new-project-field__input">
+                <option value="">— Elige un programa —</option>
+            </select>
+        </label>
+        <div id="assign-emision-details" class="assign-emision-details" hidden>
+            <p><strong>Capítulo:</strong> <span id="assign-emision-capitulo-num">—</span></p>
+            <p><strong>Emisión del bloque:</strong> <span id="assign-emision-horario">—</span></p>
+            <p id="assign-emision-ruta" class="new-project-ruta-hint"></p>
+        </div>
+        <div class="editor-modal__actions">
+            <button type="button" id="assign-emision-cancel" class="btn-modal-cancel">Cancelar</button>
+            <button type="button" id="assign-emision-accept" class="btn-publish" disabled>Asignar y mover audio</button>
+        </div>
+    </div>
+</div>
+
+<div id="load-chapter-modal" class="editor-modal" hidden>
+    <div class="editor-modal__box editor-modal__box--wide chapter-picker-modal">
+        <h2>Cargar capítulo</h2>
+        <p class="editor-sidebar__hint">Tus programas y colaboraciones.</p>
+        <div id="chapter-picker-loading" class="chapter-picker-loading" hidden>Cargando…</div>
+        <div id="chapter-picker-empty" class="chapter-picker-empty" hidden>
+            No hay capítulos en los que hayas participado.
+        </div>
+        <ul id="chapter-picker-list" class="chapter-picker-list" role="list"></ul>
+        <div class="editor-modal__actions">
+            <button type="button" id="chapter-picker-close" class="btn-modal-cancel">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<div id="project-settings-modal" class="editor-modal" hidden>
+    <div class="editor-modal__box editor-modal__box--wide project-settings-modal">
+        <h2>Configuración del proyecto</h2>
+        
+        <h3 class="collab-section-title">AUTOR</h3>
+        <div id="project-settings-author" class="collab-author-info">Cargando autor...</div>
+        
+        <h3 class="collab-section-title" style="margin-top: 20px;">COLABORADORES</h3>
+        <p class="editor-sidebar__hint">Invita a otros usuarios para que editen o escuchen este proyecto.</p>
+        <ul id="collab-list" class="collab-list" role="list"></ul>
+        
+        <div class="collab-add-section">
+            <button type="button" id="btn-toggle-add-collab" class="btn-toggle-add-collab">+ Añadir colaborador</button>
+            <div id="collab-add-form" class="collab-add-form" hidden>
+                <div class="new-project-field">
+                    <span class="new-project-field__label">Correo del colaborador</span>
+                    <input type="email" id="collab-add-email" class="new-project-field__input" placeholder="ejemplo@correo.com">
+                </div>
+                <div id="collab-add-user-info" class="collab-add-user-info" hidden>
+                    <span class="collab-found-name"></span>
+                </div>
+                <p id="collab-add-error" class="editor-sidebar__hint" style="color: #ff6b9d; display: none;"></p>
+                <div class="new-project-field">
+                    <span class="new-project-field__label">Rol</span>
+                    <select id="collab-add-role" class="new-project-field__input">
+                        <option value="editor">Editor (puede modificar)</option>
+                        <option value="visualizacion">Visualización (solo lectura y chat)</option>
+                    </select>
+                </div>
+                <button type="button" id="btn-save-collab" class="btn-publish" style="margin-top: 10px;" disabled>Guardar colaborador</button>
+            </div>
+        </div>
+
+        <div class="editor-modal__actions" style="margin-top: 24px;">
+            <button type="button" id="btn-close-project-settings" class="btn-modal-cancel">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<div id="editor-history-panel" class="editor-history-panel" hidden aria-hidden="true">
+    <div class="editor-history-panel__box" role="dialog" aria-labelledby="editor-history-title">
+        <header class="editor-history-panel__head">
+            <h2 id="editor-history-title">Historial de ediciones</h2>
+            <p class="editor-history-panel__hint">Hasta 15 puntos en este navegador. Al cerrar sin restablecer, lo último queda en la nube.</p>
+            <button type="button" id="editor-history-close" class="editor-history-panel__close" aria-label="Cerrar">×</button>
+        </header>
+        <div class="editor-history-panel__tabs" role="tablist">
+            <button type="button" id="editor-history-tab-all" class="editor-history-tab active" role="tab" aria-selected="true">General</button>
+            <button type="button" id="editor-history-tab-mine" class="editor-history-tab" role="tab" aria-selected="false">Mis ediciones</button>
+        </div>
+        <ul id="editor-history-list" class="editor-history-list"></ul>
+    </div>
+</div>
+
+<script type="module" src="./JS/editor.js"></script>
+<script type="module" src="./JS/editorProgram.js"></script>
+</body>
+</html>

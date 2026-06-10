@@ -1,0 +1,221 @@
+.recovery-page-body {
+    align-items: flex-start;
+    padding-top: 100px;
+}
+
+.recovery-page {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.recovery-card {
+    background: rgba(15, 14, 28, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 28px;
+    padding: 36px 32px;
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.65);
+}
+
+.recovery-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #fff 40%, var(--accent-primary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.recovery-subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 24px;
+    line-height: 1.45;
+}
+
+.recovery-state {
+    text-align: center;
+}
+
+.recovery-state[hidden],
+.recovery-form[hidden] {
+    display: none !important;
+}
+
+.recovery-spinner {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    animation: recovery-spin 0.8s linear infinite;
+}
+
+@keyframes recovery-spin {
+    to { transform: rotate(360deg); }
+}
+
+.recovery-error-text {
+    color: #ff6b9d;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 20px;
+}
+
+.recovery-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: left;
+}
+
+.recovery-email-hint {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin: 0 0 4px;
+}
+
+.recovery-field label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+/* Wrapper para el campo de contraseña con botón de ver/ocultar */
+.password-field-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-field-wrap input {
+    flex: 1;
+    padding-right: 44px !important;
+}
+
+.toggle-password-btn {
+    position: absolute;
+    right: 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: var(--text-muted, #8b90ad);
+    display: flex;
+    align-items: center;
+    line-height: 1;
+    transition: color 0.15s;
+}
+
+.toggle-password-btn:hover {
+    color: var(--text, #e8e8f0);
+}
+
+.toggle-password-btn svg {
+    pointer-events: none;
+}
+
+.recovery-field input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font-size: 0.95rem;
+}
+
+.recovery-field input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 2px rgba(0, 243, 255, 0.15);
+}
+
+.recovery-rules {
+    list-style: none;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+}
+
+.recovery-rules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.recovery-rules li::before {
+    content: '○';
+    font-size: 0.65rem;
+}
+
+.recovery-rules li.valid {
+    color: var(--neon-green);
+}
+
+.recovery-rules li.valid::before {
+    content: '●';
+}
+
+.recovery-form-error {
+    color: #ff0055;
+    font-size: 0.82rem;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 0, 85, 0.08);
+    border: 1px solid rgba(255, 0, 85, 0.2);
+}
+
+.recovery-btn-primary {
+    width: 100%;
+    margin-top: 4px;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent-secondary), #d00045);
+    color: #fff;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.recovery-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.recovery-btn-primary:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(255, 0, 85, 0.35);
+}
+
+.recovery-btn-secondary {
+    display: inline-flex;
+    justify-content: center;
+    padding: 12px 20px;
+    border-radius: 14px;
+    text-decoration: none;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.recovery-success-text {
+    color: var(--neon-green);
+    font-weight: 700;
+    font-size: 0.95rem;
+}

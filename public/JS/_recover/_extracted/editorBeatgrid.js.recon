@@ -1,0 +1,73 @@
+export function buildStraightBeatgrid(clip, onsetsSec = null) {
+    const beatSec = getClipBeatIntervalSec(clip);
+    const trimStart = clip.trimStart ?? 0;
+    const trimEnd = clip.trimEnd ?? clip.durationSec ?? trimStart;
+    const onsets = onsetsSec ?? clip.rhythmOnsetsSec ?? [];
+
+    if (!beatSec || trimEnd - trimStart < 0.05) {
+        return {
+            times: [],
+            anchorSec: trimStart,
+            beatSec: beatSec ?? 0,
+            barSec: 0,
+            beatInBar: [],
+            isDownbeat: [],
+            barNumber: []
+        };
+    }
+
+    if (clip.proBeatGrid?.beats?.length) {
+        let pro = clip.proBeatGrid;
+        const proBeatSec = pro.beatSec ?? beatSec;
+        const anchor = pro.anchorSec ?? pro.beats.find((b) => b.isDownbeat)?.time ?? trimStart;
+        if ((pro.analysisVersion ?? 0) < BEAT_GRID_ANALYSIS_VERSION || pro.beatsPerBar !== BEATS_PER_BAR) {
+            const strict = buildStrictFourFourGrid(
+                anchor,
+                proBeatSec,
+                trimStart,
+                trimEnd,
+                onsets,
+                Math.max(0.04, proBeatSec * 0.32)
+            );
+            if (strict.length) {
+                pro = {
+                    ...pro,
+                    beats: strict,
+                    anchorSec: strict.find((b) => b.isDownbeat)?.time ?? anchor,
+                    beatsPerBar: BEATS_PER_BAR,
+                    analysisVersion: BEAT_GRID_ANALYSIS_VERSION
+                };
+            }
+        }
+        const musical = filterMusicalGridToTrim(
+            proBeatGridToMusicalGrid(pro),
+            trimStart,
+            trimEnd
+        );
+        return {
+            ...musical,
+            beats: pro.beats.filter(
+                (b) => b.time >= trimStart - 0.001 && b.time <= trimEnd + 0.001
+            ),
+            beatsPerBar: BEATS_PER_BAR,
+            locked: !!pro.locked
+        };
+    }
+
+    const bpm = normalizeGrafemaBpm(clip.bpmOriginal);
+    let anchor = clip.beatAnchorSec != null
+        ? Math.max(trimStart, Math.min(trimEnd, clip.beatAnchorSec))
+        : detectDownbeatAnchor(onsets, null, beatSec, trimStart, trimEnd);
+
+    const musical = buildBeatGridFromAnchor(anchor, beatSec, trimStart, trimEnd, onsets);
+    const fallback = musicalGridToProBeatGrid(bpm, musical, {
+        beatsPerBar: BEATS_PER_BAR,
+        locked: !!clip.beatGridLocked
+    });
+    return {
+        ...musical,
+        beats: fallback.beats,
+        beatsPerBar: fallback.beatsPerBar,
+        locked: fallback.locked
+    };
+}

@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Check if the user is authenticated (anonymously or otherwise)
+    function isAuthenticated() {
+       return request.auth != null;
+    }
+    
+    // Check if user owns the resource
+    function isDocOwner() {
+       return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+    
+    // Verify UID hasn't been tampered with on create
+    function uidUnchanged() {
+       return !('uid' in request.resource.data) ||
+         request.resource.data.uid == request.auth.uid;
+    }
+    
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+       return !('uid' in request.resource.data) ||
+         request.resource.data.uid == resource.data.uid;
+    }
+    
+    function isValidSong(data) {
+        return data.keys().hasAll(['filename', 'bpm', 'duration', 'embedding', 'uid']) &&
+               data.filename is string && data.filename.size() > 0 && data.filename.size() < 255 &&
+               data.bpm is number && data.bpm > 0 && data.bpm < 400 &&
+               data.duration is number && data.duration > 0 &&
+               data.embedding is list && data.embedding.size() == 32 &&
+               data.uid is string;
+    }
+
+    match /songs/{songId} {
+      // Anyone authenticated can read all songs to find matches
+      allow read: if isAuthenticated();
+      
+      // Only the authenticated user can create their own song records
+      allow create: if isAuthenticated() && uidUnchanged() && isValidSong(request.resource.data);
+      
+      // Only the owner can update or delete
+      allow update: if isDocOwner() && uidNotModified() && isValidSong(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+  }
+}

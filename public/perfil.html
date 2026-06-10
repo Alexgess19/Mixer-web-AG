@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil — Audio AG Suite</title>
+    <meta name="description" content="Tu espacio personal en Radio Cola. Transmite, edita y gestiona tu música.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="./CSS/admin.css">
+    <link rel="stylesheet" href="./CSS/perfil.css">
+    <link rel="stylesheet" href="./CSS/legal.css">
+
+    <!-- jsmediatags para extracción de metadatos ID3 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.7/jsmediatags.min.js"></script>
+</head>
+
+<body>
+
+    <!-- Pantalla de carga / Auth Guard -->
+    <div id="auth-loading">
+        <div class="auth-spinner"></div>
+        <span>Verificando sesión...</span>
+    </div>
+
+    <!-- ── TOP BAR ── -->
+    <header class="top-bar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <button id="perfil-sidebar-toggle" class="btn-topbar" style="background: none; border: none; color: var(--text-main); cursor: pointer; padding: 4px;" aria-label="Toggle Sidebar">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <a href="index.html" class="top-bar-brand">
+                <img src="./logo.png" alt="Radio Cola">
+            </a>
+        </div>
+        <div class="top-bar-actions">
+            <span id="topbar-greeting" style="font-size:0.82rem; color: var(--text-muted);"></span>
+            <a href="administrador.html" id="switch-admin-btn" class="btn-topbar primary" style="display: none; text-decoration: none; border: 1px solid var(--accent-primary); border-radius: 6px; padding: 6px 12px; gap: 6px; align-items: center; font-weight: 600; font-size: 0.85rem; color: var(--accent-primary);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <polyline points="1 20 1 14 7 14"/>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+                Vista Admin
+            </a>
+        </div>
+    </header>
+
+    <!-- ── LAYOUT ── -->
+    <div class="perfil-layout">
+
+        <!-- ── SIDEBAR ── -->
+        <aside class="perfil-sidebar" id="perfil-sidebar">
+
+            <!-- Tarjeta de perfil -->
+            <div class="profile-card">
+                <div class="profile-avatar" id="profile-avatar">
+                    <span id="profile-avatar-initials">?</span>
+                    <img id="profile-avatar-img" src="" alt="Avatar" style="display:none;">
+                </div>
+                <div class="profile-name" id="profile-name">Cargando...</div>
+                <div class="profile-email" id="profile-email"></div>
+                <span class="profile-role-badge" id="profile-role-badge">Usuario</span>
+            </div>
+
+            <!-- Navegación de tabs -->
+            <nav class="sidebar-nav" aria-label="Secciones del perfil">
+
+                <button class="sidebar-nav-item active" data-tab="musica" id="nav-musica">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    Biblioteca Musical
+                </button>
+
+                <button class="sidebar-nav-item" data-tab="transmisor" id="nav-transmisor">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+                    Transmisor
+                </button>
+
+                <button class="sidebar-nav-item" data-tab="editor" id="nav-editor">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    Editor
+                </button>
+
+                <button class="sidebar-nav-item" data-tab="ajustes" id="nav-ajustes">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Ajustes
+                </button>
+
+                <hr class="sidebar-divider" id="admin-divider" style="display:none;">
+
+                <button class="sidebar-nav-item" data-tab="admin" id="nav-admin" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                    Administración
+                </button>
+
+                <hr class="sidebar-divider">
+
+                <a href="index.html" class="sidebar-nav-item" style="text-decoration:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Inicio
+                </a>
+
+                <button class="sidebar-nav-item" id="sidebar-logout" style="color: var(--accent-secondary);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Salir
+                </button>
+
+            </nav>
+
+        </aside>
+
+        <!-- ── CONTENIDO ── -->
+        <main class="perfil-content">
+
+            <!-- Tab: Música (DEFAULT) -->
+            <div class="tab-pane active" id="tab-musica">
+                <div class="musica-layout" id="musica-layout">
+                    <!-- El módulo de carga y biblioteca se inyectan aquí vía JS -->
+                    <div style="display:flex; align-items:center; justify-content:center; height:300px; color: var(--text-muted);">
+                        <span>Cargando módulo de música...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Transmisor -->
+            <div class="tab-pane" id="tab-transmisor">
+                <iframe class="tab-iframe" id="iframe-transmisor" src="" title="Transmisor" allowfullscreen allow="microphone; camera; display-capture"></iframe>
+            </div>
+
+            <!-- Tab: Editor -->
+            <div class="tab-pane" id="tab-editor">
+                <iframe class="tab-iframe" id="iframe-editor" src="" title="Editor"></iframe>
+            </div>
+                </div>
+            </div>
+
+            <!-- Tab: Ajustes -->
+            <div class="tab-pane" id="tab-ajustes">
+                <div class="card" style="max-width:600px; margin:0 auto; margin-top:20px;">
+                    <div class="card-header">
+                        <h3 class="card-title">Ajustes del Perfil</h3>
+                    </div>
+                    <div style="padding:20px;">
+                        <h4 style="margin-bottom:15px; color:#fff;">Tus Emociones Personalizadas</h4>
+                        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:20px;">
+                            Aquí puedes ver y eliminar las emociones personalizadas que has creado para calificar canciones.
+                        </p>
+                        <div id="settings-emotions-list" style="display:flex; flex-direction:column; gap:10px;">
+                            <div style="color:var(--text-muted); font-size:0.85rem;">Cargando emociones...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Admin (solo admin) -->
+            <div class="tab-pane" id="tab-admin">
+                <iframe class="tab-iframe" id="iframe-admin" src="" title="Panel de Administración"></iframe>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal Legal (copyright) — clonado de administrador.html -->
+    <div id="legal-modal-overlay" class="modal-overlay">
+        <div class="modal-box" style="max-width: 500px; text-align: center;">
+            <div class="modal-header" style="justify-content: center; border-bottom: none; margin-bottom: 10px;">
+                <h3 class="card-title" style="font-size: 1.4rem;">Declaración de Derechos</h3>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px;">
+                ¿Eres el autor o tienes derechos de reproducción de esta obra?
+            </p>
+            <div id="legal-step-1" style="display: flex; gap: 15px; justify-content: center; margin-bottom: 20px;">
+                <button type="button" class="btn" id="btn-legal-author-yes" style="flex: 1;">Sí, tengo los derechos</button>
+                <button type="button" class="btn danger" id="btn-legal-perms-no" style="flex: 1;">No los tengo</button>
+            </div>
+            <button type="button" class="btn secondary" id="btn-cancel-legal" style="margin-top: 20px; width: 100%;">Cancelar subida</button>
+        </div>
+    </div>
+
+    <!-- Modal Completar Perfil -->
+    <div id="complete-profile-modal" class="modal-overlay" style="z-index: 2000; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);" hidden>
+        <div class="modal-box" style="max-width: 400px; padding: 30px;">
+            <div style="text-align:center; margin-bottom: 20px;">
+                <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: var(--rc-cyan); text-transform: uppercase;">¡Casi listos!</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top:5px;">Para terminar de configurar tu cuenta, por favor completa esta información básica.</p>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div style="display:flex; gap:10px;">
+                    <div style="flex:2;">
+                        <label style="display:block; font-size:0.75rem; color:var(--text-muted); font-weight:700; margin-bottom:5px; text-transform:uppercase;">Fecha Nacimiento</label>
+                        <input type="date" id="cp-fecha" style="width:100%; padding:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff;" required>
+                    </div>
+                    <div style="flex:1;">
+                        <label style="display:block; font-size:0.75rem; color:var(--text-muted); font-weight:700; margin-bottom:5px; text-transform:uppercase;">Edad</label>
+                        <input type="number" id="cp-edad" style="width:100%; padding:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:8px; color:#aaa; cursor:not-allowed;" readonly>
+                    </div>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; color:var(--text-muted); font-weight:700; margin-bottom:5px; text-transform:uppercase;">Sexo</label>
+                    <select id="cp-sexo" style="width:100%; padding:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff; appearance:auto;" required>
+                        <option value="">Selecciona...</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Femenino">Femenino</option>
+                        <option value="Otro">Otro</option>
+                        <option value="Prefiero no decirlo">Prefiero no decirlo</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; color:var(--text-muted); font-weight:700; margin-bottom:5px; text-transform:uppercase;">Teléfono Móvil</label>
+                    <input type="tel" id="cp-phone" placeholder="+56912345678" style="width:100%; padding:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff;" required>
+                </div>
+                <div id="cp-error" style="color:#ff0055; font-size:0.8rem; text-align:center; display:none;">Todos los campos son obligatorios.</div>
+                <button type="button" id="btn-save-profile" class="btn" style="width:100%; margin-top:10px;">Guardar y Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./JS/perfilApp.js"></script>
+
+</body>
+
+</html>

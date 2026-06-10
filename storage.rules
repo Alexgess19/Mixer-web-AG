@@ -1,0 +1,71 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ============================================================
+    // Regla por defecto: denegar todo acceso
+    // ============================================================
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // ============================================================
+    // Imágenes de portada de programas
+    // Lectura pública, escritura solo para administradores autenticados
+    // ============================================================
+    match /programas/{programId}/portada {
+      allow read: if true;
+      allow write: if request.auth != null &&
+        request.auth.token.email == 'alexgess19@gmail.com';
+    }
+
+    // Portadas de capítulos (grabación en vivo)
+    match /programas/{programId}/portadas/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // ============================================================
+    // Grabaciones de audio de transmisiones
+    // Lectura pública: cualquier visitante puede escucharlas
+    // Escritura: solo locutores autenticados pueden subir
+    // ============================================================
+    match /programas/{programId}/grabaciones/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // ============================================================
+    // Capítulos por carpeta (transmisor + editor multipista)
+    // programas/{id}/rutas/{carpeta}/locutores/…/grafemas/… y …/master/…
+    // ============================================================
+    match /programas/{programId}/rutas/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // ============================================================
+    // Avatares de usuarios (locutores y administradores)
+    // Lectura pública, escritura solo del propio usuario
+    // ============================================================
+    match /usuarios/{uid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Proyectos temporales del locutor (editor, antes de asignar a programa)
+    match /locutores/{uid}/temporal/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ============================================================
+    // Biblioteca Musical
+    // Lectura pública, escritura para el administrador principal
+    // ============================================================
+    match /musica/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email == 'alexgess19@gmail.com';
+    }
+  }
+}
